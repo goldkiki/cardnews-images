@@ -4,3 +4,4 @@
 - `make_cards_example_2026-11-09.py <출력 폴더>`: 11월 9일 여자농구(우리은행 57-51 KB스타즈) 카드 4장을 RULES.md 3장 규칙대로 그린 예시. 매일 문구와 팀, 엠블럼만 바꿔서 쓴다. 스킬 파일은 클라우드 세션의 계정 스킬 폴더에서 읽는다.
 - `make_standings_card.py <설정 json> <출력 png>`: 라운드가 끝난 날 결과 세트에 넣는 순위표 카드 1장을 그린다(RULES.md 3-10). 설정 json 형식은 파일 맨 위 설명에 있다.
 - `make_award_card.py <설정 json> <출력 png>`: 라운드 MVP(농구는 MVP·MIP) 카드 1장을 그린다(RULES.md 3-12). 결과 세트 마지막 페이지에 넣는다. 설정 json 형식은 파일 맨 위 설명에 있다.
+- `naver_quarters.sh <YYYY-MM-DD>`: 네이버 스포츠 경기 기록에서 여자농구 쿼터 점수를 읽는다. `.claude/settings.json` 허용 규칙이 있어야 실행된다. 읽은 값은 기사와 맞춰 본 뒤에만 쓴다(시험 중).

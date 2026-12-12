@@ -1,4 +1,5 @@
-"""한 경기 결과 카드 4장(01 표지, 02 결과, 03 경기 흐름, 04 마무리)을 그린다.
+"""경기 결과 카드를 그린다. 한 경기면 4장(01 표지, 02 결과, 03 경기 흐름, 04 마무리),
+"games": [{left,right,result,flow}, ...] 로 두 경기를 주면 6장(표지, 경기마다 결과·흐름, 마무리).
 tools/make_cards_example_2026-11-09.py 의 틀(배경·대회명 박스·상자·엠블럼·캐릭터)을 설정 json으로 바꿔 쓰는 판이다.
 
 usage: python3 tools/make_day_cards.py <출력 폴더> <설정 json>
@@ -146,10 +147,10 @@ def cover():
 
 
 # ---------- 02 결과 ----------
-def result():
+def result(G):
     im, d = base()
-    r = C["result"]
-    le, re_ = emblem(C["left"], 150 * 150), emblem(C["right"], 150 * 150)
+    r = G["result"]
+    le, re_ = emblem(G["left"], 150 * 150), emblem(G["right"], 150 * 150)
     EH = max(le.height, re_.height)
     nb = len(r["boxes"])
     ch_h = 150
@@ -163,8 +164,8 @@ def result():
     ss = 130 if len(r["score"]) <= 5 else 100
     draw_c(d, 540, y + EH / 2, r["score"], font(ss), YEL)
     y += EH + 20
-    draw_c(d, 250, y + 21, C["left"]["name"], fit(C["left"]["name"], 42, 300), WHITE)
-    draw_c(d, 830, y + 21, C["right"]["name"], fit(C["right"]["name"], 42, 300), WHITE)
+    draw_c(d, 250, y + 21, G["left"]["name"], fit(G["left"]["name"], 42, 300), WHITE)
+    draw_c(d, 830, y + 21, G["right"]["name"], fit(G["right"]["name"], 42, 300), WHITE)
     y += 42 + 28
     if nb:
         bw, gap = (200, 13) if nb <= 4 else (160, 10)
@@ -181,7 +182,7 @@ def result():
             draw_c(d, cx, y + 30, a, font(28), YEL)
             draw_c(d, cx, y + 72, b, fit(b, 44, bw - 16), WHITE)
         y += 100 + 12
-        draw_c(d, 540, y + 12, f"점수는 {C['left']['name']} - {C['right']['name']} 순", font(24), WHITE)
+        draw_c(d, 540, y + 12, f"점수는 {G['left']['name']} - {G['right']['name']} 순", font(24), WHITE)
         y += 24 + 30
     draw_c(d, 540, y + 18, "주요 선수 기록", font(36), YEL)
     y += 36 + 16
@@ -195,11 +196,11 @@ def result():
 
 
 # ---------- 03 경기 흐름 ----------
-def flow():
+def flow(G):
     im, d = base()
     d.rounded_rectangle((100, 290, 980, 1220), 48, fill=BOX)
-    le, re_ = emblem(C["left"], 80 * 80), emblem(C["right"], 80 * 80)
-    secs = C["flow"]
+    le, re_ = emblem(G["left"], 80 * 80), emblem(G["right"], 80 * 80)
+    secs = G["flow"]
     nlines = sum(len(x[1]) for x in secs)
     hh, lh, gap = 40, 34, 14
     total = 90 + 20 + 70 + 24 + len(secs) * (hh + gap) + nlines * lh
@@ -241,6 +242,11 @@ def closing():
     return im
 
 
-for i, fn in enumerate((cover, result, flow, closing), 1):
-    fn().convert("RGB").save(os.path.join(OUT, f"{i:02d}.png"))
+games = C.get("games") or [{"left": C["left"], "right": C["right"], "result": C["result"], "flow": C["flow"]}]
+cards = [cover()]
+for g in games:
+    cards += [result(g), flow(g)]
+cards.append(closing())
+for i, im in enumerate(cards, 1):
+    im.convert("RGB").save(os.path.join(OUT, f"{i:02d}.png"))
 print("ok")

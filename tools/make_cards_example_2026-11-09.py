@@ -1,7 +1,7 @@
 import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-SK = "/root/.claude/skills/synced/cb94fcbf-0c60-4c80-8390-fd8ace2f3e41_81959943-3978-4796-8e6d-d6065c67dbbf"
+from sk import SK  # 스킬 자산 위치 (tools/sk.py)
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
 

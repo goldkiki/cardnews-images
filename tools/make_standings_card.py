@@ -20,7 +20,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-SK = "/root/.claude/skills/synced/cb94fcbf-0c60-4c80-8390-fd8ace2f3e41_81959943-3978-4796-8e6d-d6065c67dbbf"
+from sk import SK  # 스킬 자산 위치 (tools/sk.py)
 C = json.load(open(sys.argv[1], encoding="utf-8"))
 OUT = sys.argv[2]
 

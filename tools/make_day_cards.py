@@ -28,7 +28,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-SK = "/root/.claude/skills/synced/cb94fcbf-0c60-4c80-8390-fd8ace2f3e41_81959943-3978-4796-8e6d-d6065c67dbbf"
+from sk import SK  # 스킬 자산 위치 (tools/sk.py)
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1]
 C = json.load(open(sys.argv[2], encoding="utf-8"))

@@ -8,3 +8,4 @@
 - `naver_quarters.sh <YYYY-MM-DD>`: 네이버 스포츠 경기 기록에서 여자농구 쿼터 점수를 읽는다. `.claude/settings.json` 허용 규칙이 있어야 실행된다. 읽은 값은 기사와 맞춰 본 뒤에만 쓴다(시험 중).
 
 - `sk.py`: 스킬 자산(폰트·엠블럼·캐릭터·배경) 위치를 찾는다. 스킬 폴더가 `/root/.claude/plugins/synced/...` 로 옮겨져도 `~/.cache/cardnews-sk`에 링크를 만들어 `f"{SK}/<스킬>/assets/..."` 형식을 그대로 쓸 수 있게 한다. 그리기 도구들이 `from sk import SK`로 쓴다.
+- `make_feature_cards.py <출력 폴더> <설정 json>`: 경기 결과가 아닌 특집 카드(올스타 등)를 그린다. 표지 + 본문 여러 장 + 마무리. 설정 예는 `features/2026-12-22_allstar.json`.

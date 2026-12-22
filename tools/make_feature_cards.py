@@ -13,7 +13,7 @@ usage: python3 tools/make_feature_cards.py <출력 폴더> <설정 json>
            "side_images": ["features/x/a.png", "features/x/b.png"]},   # 선택, 캐릭터 양옆 그림
  "theme": "allstar",                              # 선택: 올스타 주황 배경 (기본은 코트 배경)
  "round_images": true,                            # 선택: 그림을 같은 크기 동그라미로
- "title_icon": {"base": "⭐", "top": "🎊", "size": 40, "top_size": 50, "top_rotate": 15},  # 선택: 타이틀 왼쪽 겹친 아이콘
+ "title_icon": {"base": "⭐", "top": "🎊", "size": 40, "top_size": 50, "top_rotate": 15, "top_hue": 330},  # 선택: 타이틀 왼쪽 겹친 아이콘 (top_hue: 박의 노란색을 바꿀 색상, 도)
  (글에 이모지를 넣어도 된다. Noto Color Emoji로 그린다. 🏀⭐🏆 같은 한 글자 이모지를 쓴다.)
  "pages": [                                       # 본문 카드, 한 장씩
    {"heading": "언제 · 어디서", "sub": "작은 설명(선택)",
@@ -217,13 +217,27 @@ def base():
     return im, d
 
 
+def recolor_yellow(im, hue_deg):
+    """노란 부분(색상 38~62도)만 다른 색상으로 바꾼다. 밝기·채도는 그대로. (예: 꽃가루 박을 빨강·보라로)"""
+    hsv = im.convert("RGB").convert("HSV")
+    h, s, v = hsv.split()
+    lo, hi, new = round(38 / 360 * 255), round(62 / 360 * 255), round(hue_deg % 360 / 360 * 255)
+    h = h.point(lambda x: new if lo <= x <= hi else x)
+    out = Image.merge("HSV", (h, s, v)).convert("RGBA")
+    out.putalpha(im.split()[-1])
+    return out
+
+
 def title_icon(ti):
     """base 이모지(별)의 왼쪽 위에 top 이모지(꽃가루 박)를 크게, 시계 반대 방향으로 돌려 겹친다.
     {"base": "⭐", "top": "🎊", "size": 40, "top_size": 50, "top_rotate": 15, "top_dx": -0.55, "top_dy": -0.7}
     top_dx·top_dy는 별 크기에 대한 비율(별 왼쪽 위 모서리 기준)."""
     bs, ts = ti.get("size", 40), ti.get("top_size", 50)
     b_im = emoji_img(ti["base"], bs)
-    t_im = emoji_img(ti["top"], ts).rotate(ti.get("top_rotate", 15), expand=True, resample=Image.BICUBIC)
+    t_im = emoji_img(ti["top"], ts)
+    if ti.get("top_hue") is not None:
+        t_im = recolor_yellow(t_im, ti["top_hue"])
+    t_im = t_im.rotate(ti.get("top_rotate", 15), expand=True, resample=Image.BICUBIC)
     tx, ty = round(bs * ti.get("top_dx", -0.55)), round(bs * ti.get("top_dy", -0.7))
     x_min, y_min = min(0, tx), min(0, ty)
     x_max, y_max = max(b_im.width, tx + t_im.width), max(b_im.height, ty + t_im.height)

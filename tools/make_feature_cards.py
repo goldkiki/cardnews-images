@@ -12,6 +12,8 @@ usage: python3 tools/make_feature_cards.py <출력 폴더> <설정 json>
            "char": "basketball/kiki_jersey_pose_1",
            "side_images": ["features/x/a.png", "features/x/b.png"]},   # 선택, 캐릭터 양옆 그림
  "theme": "allstar",                              # 선택: 올스타 주황 배경 (기본은 코트 배경)
+ "round_images": true,                            # 선택: 그림을 같은 크기 동그라미로
+ (글에 이모지를 넣어도 된다. Noto Color Emoji로 그린다. 🏀⭐🏆 같은 한 글자 이모지를 쓴다.)
  "pages": [                                       # 본문 카드, 한 장씩
    {"heading": "언제 · 어디서", "sub": "작은 설명(선택)",
     "sections": [["노랑 소제목", ["흰 줄", "흰 줄"]], ...],
@@ -51,14 +53,70 @@ def font(size, path=NOTO):
     return _F[k]
 
 
+EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+_EM = {}
+
+
+def is_emoji(ch):
+    o = ord(ch)
+    return o >= 0x1F000 or 0x2600 <= o <= 0x27BF or 0x231A <= o <= 0x23FF or o in (0x2B50, 0x2B55)
+
+
+def runs(t):
+    """글자를 [(이모지인가, 문자열)] 조각으로 나눈다. 이모지는 한 글자씩."""
+    out = []
+    for ch in t:
+        if ord(ch) == 0xFE0F:
+            continue
+        e = is_emoji(ch)
+        if e or not out or out[-1][0]:
+            out.append([e, ch])
+        else:
+            out[-1][1] += ch
+    return out
+
+
+def emoji_img(ch, size):
+    k = (ch, size)
+    if k not in _EM:
+        f = ImageFont.truetype(EMOJI_FONT, 109)
+        im = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((10, 10), ch, font=f, embedded_color=True)
+        im = im.crop(im.getbbox())
+        s = size * 1.05 / max(im.size)
+        _EM[k] = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    return _EM[k]
+
+
 def tsize(t, f):
-    b = f.getbbox(t)
-    return b[2] - b[0], b[3] - b[1], b
+    if not any(is_emoji(c) for c in t):
+        b = f.getbbox(t)
+        return b[2] - b[0], b[3] - b[1], b
+    w = 0
+    for e, s in runs(t):
+        w += round(f.size * 1.05) + 6 if e else f.getlength(s)
+    b = f.getbbox("가")
+    return w, b[3] - b[1], (0, b[1], w, b[3])
 
 
 def draw_c(d, cx, cy, t, f, fill):
+    if not any(is_emoji(c) for c in t):
+        w, h, b = tsize(t, f)
+        d.text((cx - w / 2 - b[0], cy - h / 2 - b[1]), t, font=f, fill=fill)
+        return
     w, h, b = tsize(t, f)
-    d.text((cx - w / 2 - b[0], cy - h / 2 - b[1]), t, font=f, fill=fill)
+    x = cx - w / 2
+    for e, s in runs(t):
+        if e:
+            em = emoji_img(s, f.size)
+            CUR[0].alpha_composite(em, (round(x + 3), round(cy - em.height / 2)))
+            x += round(f.size * 1.05) + 6
+        else:
+            d.text((x, cy - h / 2 - b[1]), s, font=f, fill=fill)
+            x += f.getlength(s)
+
+
+CUR = [None]
 
 
 def fit(t, size, maxw, path=NOTO):
@@ -108,9 +166,26 @@ BG = allstar_bg() if THEME == "allstar" else court_bg()
 KICK = "#3A1A5E" if THEME == "allstar" else NAVY
 
 
-def framed(path, w, r=28, border=6):
-    """사각 그림(마스코트 등)을 둥근 모서리 + 흰 테두리로."""
+def framed(path, w, r=28, border=6, circle=None):
+    """사각 그림(마스코트 등)을 둥근 모서리 + 흰 테두리로. circle=True면 정사각으로 맞춰 동그랗게."""
+    if circle is None:
+        circle = C.get("round_images", False)
     im = Image.open(os.path.join(REPO, path)).convert("RGBA")
+    if circle:
+        sq = min(im.size)
+        l, t = (im.width - sq) // 2, (im.height - sq) // 2
+        im = im.crop((l, t, l + sq, t + sq)).resize((w, w), Image.LANCZOS)
+        big = 4
+        m = Image.new("L", (w * big, w * big), 0)
+        ImageDraw.Draw(m).ellipse((0, 0, w * big - 1, w * big - 1), fill=255)
+        im.putalpha(m.resize((w, w), Image.LANCZOS))
+        o = w + 2 * border
+        rm = Image.new("L", (o * big, o * big), 0)
+        ImageDraw.Draw(rm).ellipse((0, 0, o * big - 1, o * big - 1), fill=255)
+        out = Image.new("RGBA", (o, o), WHITE)
+        out.putalpha(rm.resize((o, o), Image.LANCZOS))
+        out.alpha_composite(im, (border, border))
+        return out
     im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     m = Image.new("L", im.size, 0)
     ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), r, fill=255)
@@ -123,6 +198,7 @@ def framed(path, w, r=28, border=6):
 
 def base():
     im = BG.copy()
+    CUR[0] = im
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((100, 64, 980, 160), 48, fill=WHITE)
     draw_c(d, 540, 112, C["title"], fit(C["title"], 44, 820), NAVY)
@@ -165,7 +241,7 @@ def cover():
     side = cv.get("side_images") or []
     if len(side) == 2:  # 캐릭터 양옆에 두 그림(예: 두 팀 마스코트)
         for path, cx in zip(side, (245, 835)):
-            f = framed(path, 290)
+            f = framed(path, 280)
             if f.height > room:
                 f = f.resize((round(f.width * room / f.height), room), Image.LANCZOS)
             im.alpha_composite(f, (cx - f.width // 2, round(cy + (min(400, room) - f.height) / 2)))
@@ -179,7 +255,7 @@ def page(P):
     nlines = sum(len(x[1]) for x in secs)
     hh, lh, gap = 52, 46, 26
     ch_h = 220 if P.get("char") else 0
-    imgs = [(framed(pth, 300), lab) for pth, lab in P.get("images", [])]
+    imgs = [(framed(pth, 250), lab) for pth, lab in P.get("images", [])]
     ih = max((f.height for f, _ in imgs), default=0)
     total = (ih + 60 if imgs else 0) + 70 + (40 if P.get("sub") else 0) + 30 + len(secs) * (hh + gap) + nlines * lh \
         + (40 if P.get("note") else 0) + (ch_h + 10 if ch_h else 0)

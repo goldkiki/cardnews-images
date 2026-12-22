@@ -1,7 +1,7 @@
-{"sport":"basketball","title":"2026-27 WKBL 올스타 페스티벌",
-"cover":{"kicker":"올스타 특집",
+{"sport":"basketball","theme":"allstar","title":"2026-27 WKBL 올스타 페스티벌",
+"cover":{"logo":"features/allstar_2027/logo_cut.png","logo_w":330,"kicker":"올스타 특집",
  "lines":[["2027년 1월 9~10일 · 청주체육관",38,"w"],["12년 만에 청주에서 열리는 별들의 축제",32,"w"],["팀 무스 vs 팀 베니",46,"y"],["팬 투표 1위 노구치 사쿠라",36,"y"]],
- "char":"basketball/kiki_jersey_pose_1"},
+ "char":"basketball/kiki_jersey_pose_1","side_images":["features/allstar_2027/moose.png","features/allstar_2027/benny.png"]},
 "pages":[
  {"heading":"언제 · 어디서","sub":"KB스타뱅킹 2026-27 여자프로농구 올스타 페스티벌",
   "sections":[
@@ -10,7 +10,7 @@
    ["12년 만의 청주",["청주 개최는 2015년 1월 이후 처음"]],
    ["팀 이름도 팬이 골랐다",["WKBL 캐릭터 '우크블즈' 5종 중","팬 투표 1·2위 캐릭터가 팀 이름"]]],
   "note":"세부 이벤트는 WKBL 발표를 기다리는 중"},
- {"heading":"두 팀 사령탑","sub":"19일 경기까지의 팀 순위로 정했다",
+ {"heading":"두 팀 사령탑","sub":"19일 경기까지의 팀 순위로 정했다","images":[["features/allstar_2027/moose.png","팀 무스"],["features/allstar_2027/benny.png","팀 베니"]],
   "sections":[
    ["팀 무스 (주장 노구치 사쿠라)",["감독 최윤아(신한은행)","코치 박정은(BNK) · 하상윤(삼성생명)"]],
    ["팀 베니 (주장 이소희)",["감독 김완수(KB스타즈)","코치 전주원(우리은행) · 이상범(하나은행)"]],

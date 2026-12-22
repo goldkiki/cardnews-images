@@ -9,11 +9,14 @@ usage: python3 tools/make_feature_cards.py <출력 폴더> <설정 json>
  "cover": {"logo": "",                            # 비우면 WKBL 시즌 로고(농구) / 배구는 logos/... 경로
            "kicker": "올스타 특집",                 # 김포평화제목 큰 글씨 (여러 줄은 "\n")
            "lines": [["한 줄", 40, "w"], ["강조", 44, "y"]],
-           "char": "basketball/kiki_jersey_pose_1"},
+           "char": "basketball/kiki_jersey_pose_1",
+           "side_images": ["features/x/a.png", "features/x/b.png"]},   # 선택, 캐릭터 양옆 그림
+ "theme": "allstar",                              # 선택: 올스타 주황 배경 (기본은 코트 배경)
  "pages": [                                       # 본문 카드, 한 장씩
    {"heading": "언제 · 어디서", "sub": "작은 설명(선택)",
     "sections": [["노랑 소제목", ["흰 줄", "흰 줄"]], ...],
     "note": "맨 아래 작은 글씨(선택)",
+    "images": [["features/x/a.png", "이름"], ["features/x/b.png", "이름"]],  # 선택, 제목 위 그림 1~2개
     "char": "basketball/kiki_shoot_1"}            # 선택, 상자 아래쪽에 작게
  ],
  "closing": {"lines": ["노랑 제목", "흰 줄"], "foot": "작은 줄", "char": "common/kiki_lightstick_up_1"}
@@ -74,11 +77,48 @@ def char(name, h):
     return im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
 
 
-bg = Image.open(f"{SK}/26-27-womens-{SPORT}-card-news/assets/court_background.png").convert("RGB")
-s = max(W / bg.width, H / bg.height)
-bg = bg.resize((round(bg.width * s), round(bg.height * s)), Image.LANCZOS)
-_l, _t = (bg.width - W) // 2, (bg.height - H) // 2
-BG = bg.crop((_l, _t, _l + W, _t + H)).convert("RGBA")
+def court_bg():
+    bg = Image.open(f"{SK}/26-27-womens-{SPORT}-card-news/assets/court_background.png").convert("RGB")
+    s = max(W / bg.width, H / bg.height)
+    bg = bg.resize((round(bg.width * s), round(bg.height * s)), Image.LANCZOS)
+    l, t = (bg.width - W) // 2, (bg.height - H) // 2
+    return bg.crop((l, t, l + W, t + H)).convert("RGBA")
+
+
+def allstar_bg():
+    """올스타 테마: 올스타 로고처럼 주황 그라데이션 + 옅은 사선 줄무늬 + 큰 원."""
+    top, bot = (248, 166, 80), (232, 112, 28)
+    im = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(im)
+    for y in range(H):
+        k = y / (H - 1)
+        d.line([(0, y), (W, y)], fill=tuple(round(a + (b - a) * k) for a, b in zip(top, bot)) + (255,))
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    for x in range(-H, W, 90):
+        od.polygon([(x, 0), (x + 40, 0), (x + 40 + H, H), (x + H, H)], fill=(255, 255, 255, 14))
+    od.ellipse((-260, 900, 420, 1580), outline=(255, 255, 255, 40), width=10)
+    od.ellipse((720, -220, 1340, 400), outline=(255, 255, 255, 40), width=10)
+    im.alpha_composite(ov)
+    return im
+
+
+THEME = C.get("theme", "court")
+BG = allstar_bg() if THEME == "allstar" else court_bg()
+KICK = "#3A1A5E" if THEME == "allstar" else NAVY
+
+
+def framed(path, w, r=28, border=6):
+    """사각 그림(마스코트 등)을 둥근 모서리 + 흰 테두리로."""
+    im = Image.open(os.path.join(REPO, path)).convert("RGBA")
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), r, fill=255)
+    im.putalpha(m)
+    out = Image.new("RGBA", (im.width + 2 * border, im.height + 2 * border), (0, 0, 0, 0))
+    ImageDraw.Draw(out).rounded_rectangle((0, 0, out.width - 1, out.height - 1), r + border, fill=WHITE)
+    out.alpha_composite(im, (border, border))
+    return out
 
 
 def base():
@@ -107,7 +147,7 @@ def cover():
     im.alpha_composite(logo, (540 - logo.width // 2, y))
     y += logo.height + 12
     for t in cv["kicker"].split("\n"):
-        draw_c(d, 540, y + 44, t, fit(t, 76, 860, GIMPO), NAVY)
+        draw_c(d, 540, y + 44, t, fit(t, 76, 860, GIMPO), KICK)
         y += 96
     lines = cv["lines"]
     heights = [sz + 18 for _, sz, _ in lines]
@@ -118,8 +158,17 @@ def cover():
     for (t, sz, c), hh in zip(lines, heights):
         draw_c(d, 540, yy + hh / 2, t, fit(t, sz, 800), color(c))
         yy += hh
-    ch = char(cv["char"], min(400, 1290 - (top + bh) - 20))
-    im.alpha_composite(ch, (540 - ch.width // 2, top + bh + 20))
+    room = 1300 - (top + bh) - 20
+    ch = char(cv["char"], min(400, room))
+    cy = top + bh + 20
+    im.alpha_composite(ch, (540 - ch.width // 2, cy))
+    side = cv.get("side_images") or []
+    if len(side) == 2:  # 캐릭터 양옆에 두 그림(예: 두 팀 마스코트)
+        for path, cx in zip(side, (245, 835)):
+            f = framed(path, 290)
+            if f.height > room:
+                f = f.resize((round(f.width * room / f.height), room), Image.LANCZOS)
+            im.alpha_composite(f, (cx - f.width // 2, round(cy + (min(400, room) - f.height) / 2)))
     return im
 
 
@@ -130,9 +179,18 @@ def page(P):
     nlines = sum(len(x[1]) for x in secs)
     hh, lh, gap = 52, 46, 26
     ch_h = 220 if P.get("char") else 0
-    total = 70 + (40 if P.get("sub") else 0) + 30 + len(secs) * (hh + gap) + nlines * lh \
+    imgs = [(framed(pth, 300), lab) for pth, lab in P.get("images", [])]
+    ih = max((f.height for f, _ in imgs), default=0)
+    total = (ih + 60 if imgs else 0) + 70 + (40 if P.get("sub") else 0) + 30 + len(secs) * (hh + gap) + nlines * lh \
         + (40 if P.get("note") else 0) + (ch_h + 10 if ch_h else 0)
     y = 200 + (1090 - total) / 2
+    if imgs:
+        xs = [310, 770] if len(imgs) == 2 else [540]
+        for (f, lab), cx in zip(imgs, xs):
+            im.alpha_composite(f, (cx - f.width // 2, round(y)))
+            if lab:
+                draw_c(d, cx, y + ih + 28, lab, fit(lab, 32, 420), YEL)
+        y += ih + 60
     draw_c(d, 540, y + 35, P["heading"], fit(P["heading"], 62, 820), WHITE)
     y += 70
     if P.get("sub"):

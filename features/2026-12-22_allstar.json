@@ -1,4 +1,4 @@
-{"sport":"basketball","theme":"allstar","round_images":true,"title_icon":{"base":"⭐","top":"🎊","size":40,"top_size":50,"top_rotate":15,"top_dx":-1.0,"top_dy":-0.75},"title":"2026-27 WKBL 올스타 페스티벌",
+{"sport":"basketball","theme":"allstar","round_images":true,"title_icon":{"base":"⭐","top":"🎊","size":40,"top_size":50,"top_rotate":15,"top_dx":-0.5,"top_dy":-0.75},"title":"2026-27 WKBL 올스타 페스티벌",
 "cover":{"logo":"features/allstar_2027/logo_cut.png","logo_w":330,"kicker":"올스타 특집",
  "lines":[["📌 2027년 1월 9~10일 · 청주체육관",38,"w"],["12년 만에 청주에서 열리는 별들의 축제 ✨",32,"w"],["팀 무스 vs 팀 베니 🔥",46,"y"],["👑 팬 투표 1위 노구치 사쿠라",36,"y"]],
  "char":"basketball/kiki_jersey_pose_1","side_images":["features/allstar_2027/moose_sq.png","features/allstar_2027/benny_sq.png"]},

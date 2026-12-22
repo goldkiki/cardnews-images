@@ -13,7 +13,7 @@ usage: python3 tools/make_feature_cards.py <출력 폴더> <설정 json>
            "side_images": ["features/x/a.png", "features/x/b.png"]},   # 선택, 캐릭터 양옆 그림
  "theme": "allstar",                              # 선택: 올스타 주황 배경 (기본은 코트 배경)
  "round_images": true,                            # 선택: 그림을 같은 크기 동그라미로
- "title_icon": {"base": "⭐", "top": "🎊"},         # 선택: 타이틀 왼쪽에 겹친 이모지 아이콘
+ "title_icon": {"base": "⭐", "top": "🎊", "size": 40, "top_size": 50, "top_rotate": 15},  # 선택: 타이틀 왼쪽 겹친 아이콘
  (글에 이모지를 넣어도 된다. Noto Color Emoji로 그린다. 🏀⭐🏆 같은 한 글자 이모지를 쓴다.)
  "pages": [                                       # 본문 카드, 한 장씩
    {"heading": "언제 · 어디서", "sub": "작은 설명(선택)",
@@ -207,26 +207,30 @@ def base():
         draw_c(d, 540, 112, C["title"], fit(C["title"], 44, 820), NAVY)
         return im, d
     # 타이틀 왼쪽에 겹친 이모지 아이콘(예: ⭐ 위에 🎊)을 하나 두고, 아이콘+글자를 가운데 정렬
-    icon = title_icon(ti)
+    icon, star_cy = title_icon(ti)
     f = fit(C["title"], 44, 820 - icon.width - 14)
     w, h, b = tsize(C["title"], f)
     x0 = 540 - (icon.width + 14 + w) / 2
-    im.alpha_composite(icon, (round(x0), round(112 - icon.height / 2 + ti.get("dy", 0))))
+    # base 이모지(별) 가운데를 타이틀 글자 줄 가운데(112)에 맞춘다
+    im.alpha_composite(icon, (round(x0), round(112 - star_cy)))
     d.text((x0 + icon.width + 14 - b[0], 112 - h / 2 - b[1]), C["title"], font=f, fill=NAVY)
     return im, d
 
 
 def title_icon(ti):
-    """base 이모지 위쪽에 top 이모지를 작게 겹친다. {"base": "⭐", "top": "🎊", "size": 50, "top_size": 34}"""
-    bs, ts = ti.get("size", 50), ti.get("top_size", 34)
-    b_im, t_im = emoji_img(ti["base"], bs), emoji_img(ti["top"], ts)
-    ov = round(ts * 0.3)  # 겹치는 높이
-    Wc = max(b_im.width, t_im.width + round(ts * 0.25))
-    Hc = t_im.height + b_im.height - ov
-    c = Image.new("RGBA", (Wc, Hc), (0, 0, 0, 0))
-    c.alpha_composite(b_im, ((Wc - b_im.width) // 2, Hc - b_im.height))
-    c.alpha_composite(t_im, (min(Wc - t_im.width, (Wc - t_im.width) // 2 + round(ts * 0.2)), 0))
-    return c
+    """base 이모지(별)의 왼쪽 위에 top 이모지(꽃가루 박)를 크게, 시계 반대 방향으로 돌려 겹친다.
+    {"base": "⭐", "top": "🎊", "size": 40, "top_size": 50, "top_rotate": 15, "top_dx": -0.55, "top_dy": -0.7}
+    top_dx·top_dy는 별 크기에 대한 비율(별 왼쪽 위 모서리 기준)."""
+    bs, ts = ti.get("size", 40), ti.get("top_size", 50)
+    b_im = emoji_img(ti["base"], bs)
+    t_im = emoji_img(ti["top"], ts).rotate(ti.get("top_rotate", 15), expand=True, resample=Image.BICUBIC)
+    tx, ty = round(bs * ti.get("top_dx", -0.55)), round(bs * ti.get("top_dy", -0.7))
+    x_min, y_min = min(0, tx), min(0, ty)
+    x_max, y_max = max(b_im.width, tx + t_im.width), max(b_im.height, ty + t_im.height)
+    c = Image.new("RGBA", (x_max - x_min, y_max - y_min), (0, 0, 0, 0))
+    c.alpha_composite(b_im, (-x_min, -y_min))      # 별 먼저
+    c.alpha_composite(t_im, (tx - x_min, ty - y_min))  # 그 위에 꽃가루 박
+    return c, -y_min + b_im.height / 2
 
 
 def color(c):

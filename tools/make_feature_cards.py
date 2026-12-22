@@ -212,7 +212,7 @@ def base():
     w, h, b = tsize(C["title"], f)
     x0 = 540 - (icon.width + 14 + w) / 2
     # base 이모지(별) 가운데를 타이틀 글자 줄 가운데(112)에 맞춘다
-    im.alpha_composite(icon, (round(x0), round(112 - star_cy)))
+    im.alpha_composite(icon, (round(x0), round(112 - star_cy + ti.get("dy", 0))))
     d.text((x0 + icon.width + 14 - b[0], 112 - h / 2 - b[1]), C["title"], font=f, fill=NAVY)
     return im, d
 

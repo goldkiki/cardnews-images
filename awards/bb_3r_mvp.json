@@ -1,0 +1,6 @@
+{"sport":"basketball","title":"2026-27 WKBL 정규리그","heading":"3라운드 MVP · MIP","sub":"WKBL 12월 28일 발표",
+"rows":[
+ {"award":"MVP","name":"박지수","team":"KB스타즈","emblem":"kb_stars","outline":false,"photo":"players/park_jisu.png",
+  "lines":["기자단 79표 중 74표","2라운드에 이어 연속 수상","역대 최다 라운드 MVP 22회째"]},
+ {"award":"MIP","name":"정현","team":"하나은행","emblem":"hana_bank","outline":false,"photo":"players/jung_hyun.png",
+  "lines":["5경기 평균 38분 39초 · 12.8점","6.2리바운드 · 2어시스트","2025-26 4라운드 이어 두 번째 MIP"]}]}
